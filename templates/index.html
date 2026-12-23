@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Camera AI</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #eef2f6; color: #14213d; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; }
+    h1 { margin: 0 0 12px; font-size: 1.6rem; }
+    video, canvas { width: 100%; background: #000; border-radius: 10px; }
+    canvas { display: none; }
+    .controls { display: grid; gap: 10px; margin-top: 12px; }
+    input, button { padding: 12px; font-size: 1rem; border-radius: 8px; }
+    input { border: 1px solid #9aa5b1; }
+    button { border: 0; background: #075ee7; color: #fff; cursor: pointer; }
+    button:disabled { background: #9aa5b1; cursor: not-allowed; }
+    #answer { white-space: pre-wrap; background: #fff; padding: 14px;
+      border-radius: 10px; min-height: 90px; }
+    #status { min-height: 1.5em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Camera AI</h1>
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div class="controls">
+      <button id="start" type="button">Start Camera</button>
+      <input id="prompt" value="What am I looking at?" aria-label="Question">
+      <button id="analyze" type="button" disabled>Analyze Camera</button>
+      <div id="status" role="status">Camera stopped</div>
+      <div id="answer">The AI answer appears here.</div>
+    </div>
+  </main>
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const startButton = document.getElementById("start");
+    const analyzeButton = document.getElementById("analyze");
+    const promptInput = document.getElementById("prompt");
+    const statusElement = document.getElementById("status");
+    const answerElement = document.getElementById("answer");
+    let stream = null;
+
+    startButton.addEventListener("click", async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false
+        });
+        video.srcObject = stream;
+        analyzeButton.disabled = false;
+        statusElement.textContent = "Camera running";
+      } catch (error) {
+        statusElement.textContent = "Could not open the camera: " + error.message;
+      }
+    });
+
+    analyzeButton.addEventListener("click", async () => {
+      if (!stream || video.readyState < 2) {
+        statusElement.textContent = "Start the camera first.";
+        return;
+      }
+
+      const maxSize = 768;
+      const scale = Math.min(maxSize / video.videoWidth, maxSize / video.videoHeight, 1);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      analyzeButton.disabled = true;
+      statusElement.textContent = "Analyzing...";
+      answerElement.textContent = "";
+
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: canvas.toDataURL("image/jpeg", 0.85),
+            prompt: promptInput.value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Analysis failed.");
+        }
+        answerElement.textContent = result.answer;
+        statusElement.textContent = "Analysis complete";
+      } catch (error) {
+        answerElement.textContent = error.message;
+        statusElement.textContent = "Analysis failed";
+      } finally {
+        analyzeButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

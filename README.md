@@ -1,7 +1,7 @@
-# Python Camera App
+# Camera AI
 
-A small desktop application that opens a webcam, saves snapshots, and uses a local
-Ollama vision model to answer questions about the current camera image.
+A browser camera application that sends the current phone or computer camera image
+to an OpenAI vision model.
 
 ## Setup
 
@@ -10,50 +10,27 @@ cd C:\Users\Public\vscode\AI\Camera
 python -m pip install -r requirements.txt
 ```
 
-Install Ollama from <https://ollama.com/download> and download a vision model:
+Set your OpenAI API key:
 
 ```powershell
-ollama pull moondream
+$env:OPENAI_API_KEY = "your-api-key"
 ```
 
-Start Ollama in a separate terminal:
+Run locally:
 
 ```powershell
-ollama serve
+python app.py
 ```
 
-## Run
+Open <http://localhost:5000>, allow camera permission, and click **Analyze Camera**.
 
-### Easy local launch
+## Render deployment
 
-Double-click `run_camera.bat`.
+Use these settings:
 
-### Terminal launch
+- Build command: `pip install -r requirements.txt`
+- Start command: `gunicorn app:app`
+- Environment variable: `OPENAI_API_KEY`
+- Optional environment variable: `OPENAI_MODEL` (default: `gpt-4o-mini`)
 
-```powershell
-python camera_app.py
-```
-
-Start the camera, type a question such as "What am I looking at?", and click
-**Analyze Camera**. The analysis runs locally through Ollama.
-
-If the app says Ollama is not running:
-
-1. Install Ollama from <https://ollama.com/download>.
-2. Open a terminal and run `ollama pull moondream`.
-3. Open another terminal and run `ollama serve`.
-4. Keep Ollama running, then click **Analyze Camera** again.
-
-If the default camera is not the one you want, choose another camera index:
-
-```powershell
-python camera_app.py --camera 1
-```
-
-To use another Ollama vision model:
-
-```powershell
-python camera_app.py --model moondream
-```
-
-Snapshots are saved in `Pictures\CameraSnapshots` inside your user folder.
+The browser camera requires HTTPS. Render provides HTTPS automatically.
